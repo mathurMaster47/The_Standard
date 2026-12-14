@@ -820,19 +820,28 @@ The Daily Standard is published in London. Where two sides disagree, we say who 
   #dsCount{font-size:14px;font-weight:700;min-width:104px;text-align:center;letter-spacing:.03em;}
   #dsZoomPct{font-size:13px;font-weight:700;min-width:44px;text-align:center;color:#ffd200;}
   .ds-sep{width:1px;height:24px;background:rgba(255,255,255,.35);}
+  #dsShow{position:fixed;top:14px;right:14px;z-index:9999;display:none;appearance:none;
+    width:38px;height:38px;border-radius:50%;border:2px solid rgba(255,210,0,.55);
+    background:rgba(11,42,91,.45);color:rgba(255,255,255,.85);cursor:pointer;
+    font-size:16px;line-height:1;font-family:'Liberation Sans',Arial,sans-serif;}
+  #dsShow:hover{background:rgba(11,42,91,.9);color:#fff;border-color:#ffd200;}
+  body.ds-hidden-ui #dsToolbar,body.ds-hidden-ui #dsBar,body.ds-hidden-ui #dsHint{display:none !important;}
+  body.ds-hidden-ui #dsShow{display:block;}
   #dsHint{position:absolute;left:50%;bottom:74px;transform:translateX(-50%);z-index:9500;
     color:rgba(255,255,255,.75);font-family:'Liberation Sans',Arial,sans-serif;
     font-size:13px;letter-spacing:.04em;white-space:nowrap;}
 }
 @media print{
-  #dsToolbar,#dsStage{display:none !important;}
+  #dsToolbar,#dsStage,#dsShow{display:none !important;}
 }
 </style>
 <div id="dsToolbar" role="group" aria-label="Reading mode">
   <button id="dsBtnScroll" class="on" type="button" title="Read by scrolling">Scroll</button>
   <button id="dsBtnFlip" type="button" title="Flip one page at a time, like a newspaper">🗞 Flip</button>
   <button id="dsBtnSpread" type="button" title="Two pages side by side, like an opened newspaper">📰 Spread</button>
+  <button id="dsBtnHide" type="button" title="Hide all options for proper reading (H)">👁 Hide</button>
 </div>
+<button id="dsShow" type="button" title="Show options (H)" aria-label="Show options">☰</button>
 <div id="dsStage" aria-label="Newspaper flip view">
   <div id="dsWrap"><div id="dsSpine"></div></div>
   <div id="dsHint">Click the right edge, or press →, to turn the page · Esc to go back to scrolling</div>
@@ -860,6 +869,8 @@ The Daily Standard is published in London. Where two sides disagree, we say who 
       btnScroll = document.getElementById("dsBtnScroll"),
       btnFlip   = document.getElementById("dsBtnFlip"),
       btnSpread = document.getElementById("dsBtnSpread"),
+      btnHide = document.getElementById("dsBtnHide"),
+      btnShow = document.getElementById("dsShow"),
       btnPrev = document.getElementById("dsPrev"),
       btnNext = document.getElementById("dsNext"),
       zoomPct = document.getElementById("dsZoomPct");
@@ -1076,13 +1087,22 @@ The Daily Standard is published in London. Where two sides disagree, we say who 
     layout();
     pages[back].scrollIntoView({block:"start"});
   }
+  function toggleUI(force){
+    var hide = (typeof force==="boolean") ? force : !document.body.classList.contains("ds-hidden-ui");
+    document.body.classList.toggle("ds-hidden-ui", hide);
+  }
   btnFlip.addEventListener("click", function(){ enter("flip"); });
   btnSpread.addEventListener("click", function(){ enter("spread"); });
   btnScroll.addEventListener("click", exit);
+  btnHide.addEventListener("click", function(){ toggleUI(true); });
+  btnShow.addEventListener("click", function(){ toggleUI(false); });
   btnNext.addEventListener("click", next);
   btnPrev.addEventListener("click", prev);
   document.getElementById("dsZoomIn").addEventListener("click", function(){ setZoom(zoom+0.25); });
   document.getElementById("dsZoomOut").addEventListener("click", function(){ setZoom(zoom-0.25); });
+  document.addEventListener("keydown", function(e){
+    if ((e.key==="h" || e.key==="H") && !e.metaKey && !e.ctrlKey && !e.altKey) toggleUI();
+  });
   document.addEventListener("keydown", function(e){
     if (mode==="scroll") return;
     if (e.key==="ArrowRight" || e.key===" ") { e.preventDefault(); next(); }
