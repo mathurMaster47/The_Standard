@@ -766,16 +766,19 @@ The Daily Standard is published in London. Where two sides disagree, we say who 
 <div class="cell"><h3>Friday's close</h3><p>FTSE 100 ended the week at 10,790.92, down 1.69%.</p></div></div>
 </section>
 <!-- ============================================================
-  THE DAILY STANDARD — "Flip like a newspaper" mode (FlipHTML5-style)
+  THE DAILY STANDARD — reading modes: Scroll / Flip / Spread
+  FlipHTML5-style page turning + two-page opened-newspaper spread.
   Added 2026-12-14 at the reader's request. Self-contained vanilla
   CSS/JS: no libraries, no CDN, works offline in the single file.
 
   HOW TO USE IN FUTURE EDITIONS:
   Paste this whole block just before </body> in the edition HTML.
-  It finds every section.page automatically, so it works
-  for any page count. Screen only: everything is hidden in print,
-  so the PDF/print rendering is unchanged. Deep links: #flip opens
-  flip mode, #flip=5 opens it at page 5.
+  It finds every section.page automatically, so it works for any
+  page count. Screen only: everything is hidden in print, so the
+  PDF/print rendering is unchanged.
+  Deep links: #flip / #flip=5 (single-page flip, optional page),
+  #spread / #spread=5 (two-page spread containing page 5).
+  Spread order: cover alone on the right, then 2-3, 4-5, ...
   ============================================================ -->
 <style>
 @media screen{
@@ -783,17 +786,26 @@ The Daily Standard is published in London. Where two sides disagree, we say who 
     background:#0b2a5b;border:2px solid #ffd200;border-radius:999px;overflow:hidden;
     box-shadow:0 4px 18px rgba(0,0,0,.35);font-family:'Liberation Sans',Arial,sans-serif;}
   #dsToolbar button{appearance:none;border:0;background:transparent;color:#fff;cursor:pointer;
-    font-size:14px;font-weight:700;padding:9px 16px;letter-spacing:.02em;}
+    font-size:14px;font-weight:700;padding:9px 15px;letter-spacing:.02em;}
   #dsToolbar button:hover{background:rgba(255,255,255,.14);}
   #dsToolbar button.on{background:#ffd200;color:#0b2a5b;}
   #dsStage{position:fixed;inset:0;z-index:9000;display:none;user-select:none;-webkit-user-select:none;cursor:grab;
     background:radial-gradient(ellipse at 50% 38%,#3a3f4a 0%,#23262e 55%,#14161b 100%);}
   body.ds-flip #dsStage{display:block;}
   body.ds-flip{overflow:hidden;}
-  #dsWrap{position:absolute;left:50%;top:46%;perspective:2600px;}
-  #dsWrap .page{position:absolute;left:0;top:0;margin:0;height:597mm;overflow:hidden;
+  #dsWrap{position:absolute;left:50%;top:46%;perspective:3000px;}
+  #dsWrap .page{position:absolute;left:0;top:0;margin:0;width:375mm;height:597mm;overflow:hidden;
     transform-origin:0 0;box-shadow:0 18px 60px rgba(0,0,0,.55);background:#fff;}
-  #dsWrap .page.ds-under{box-shadow:0 18px 60px rgba(0,0,0,.55);}
+  /* centre spine crease for spread mode */
+  #dsSpine{position:absolute;top:0;left:50%;height:100%;z-index:4;pointer-events:none;display:none;
+    transform:translateX(-50%);
+    background:linear-gradient(90deg,rgba(0,0,0,0) 0%,rgba(0,0,0,.10) 30%,rgba(0,0,0,.34) 50%,rgba(0,0,0,.10) 70%,rgba(0,0,0,0) 100%);}
+  /* the turning sheet in spread mode: front = right page, back = next left page */
+  #dsWrap .ds-sheet{position:absolute;left:0;top:0;width:375mm;height:597mm;z-index:6;
+    transform-origin:0 0;transform-style:preserve-3d;pointer-events:none;}
+  #dsWrap .page.ds-face{position:absolute;inset:0;box-shadow:none;
+    backface-visibility:hidden;-webkit-backface-visibility:hidden;}
+  #dsWrap .page.ds-face-back{transform:rotateY(180deg);}
   .ds-shade{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:5;
     background:linear-gradient(90deg,rgba(0,0,0,.55) 0%,rgba(0,0,0,.12) 38%,rgba(255,255,255,.20) 62%,rgba(0,0,0,.28) 100%);}
   #dsBar{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:9500;
@@ -805,7 +817,7 @@ The Daily Standard is published in London. Where two sides disagree, we say who 
     font-size:17px;font-weight:800;width:38px;height:38px;border-radius:50%;line-height:1;}
   #dsBar button:hover:not(:disabled){background:rgba(255,255,255,.16);}
   #dsBar button:disabled{opacity:.28;cursor:default;}
-  #dsCount{font-size:14px;font-weight:700;min-width:86px;text-align:center;letter-spacing:.03em;}
+  #dsCount{font-size:14px;font-weight:700;min-width:104px;text-align:center;letter-spacing:.03em;}
   #dsZoomPct{font-size:13px;font-weight:700;min-width:44px;text-align:center;color:#ffd200;}
   .ds-sep{width:1px;height:24px;background:rgba(255,255,255,.35);}
   #dsHint{position:absolute;left:50%;bottom:74px;transform:translateX(-50%);z-index:9500;
@@ -817,16 +829,17 @@ The Daily Standard is published in London. Where two sides disagree, we say who 
 }
 </style>
 <div id="dsToolbar" role="group" aria-label="Reading mode">
-  <button id="dsBtnScroll" class="on" type="button">Scroll</button>
-  <button id="dsBtnFlip" type="button">🗞 Flip like a newspaper</button>
+  <button id="dsBtnScroll" class="on" type="button" title="Read by scrolling">Scroll</button>
+  <button id="dsBtnFlip" type="button" title="Flip one page at a time, like a newspaper">🗞 Flip</button>
+  <button id="dsBtnSpread" type="button" title="Two pages side by side, like an opened newspaper">📰 Spread</button>
 </div>
 <div id="dsStage" aria-label="Newspaper flip view">
-  <div id="dsWrap"></div>
-  <div id="dsHint">Click the right edge of the page, or press →, to turn the page · Esc to go back to scrolling</div>
+  <div id="dsWrap"><div id="dsSpine"></div></div>
+  <div id="dsHint">Click the right edge, or press →, to turn the page · Esc to go back to scrolling</div>
   <div id="dsBar">
-    <button id="dsPrev" type="button" title="Previous page (←)">‹</button>
+    <button id="dsPrev" type="button" title="Previous (←)">‹</button>
     <span id="dsCount">Page 1 of 1</span>
-    <button id="dsNext" type="button" title="Next page (→)">›</button>
+    <button id="dsNext" type="button" title="Next (→)">›</button>
     <span class="ds-sep"></span>
     <button id="dsZoomOut" type="button" title="Zoom out">−</button>
     <span id="dsZoomPct">100%</span>
@@ -841,48 +854,102 @@ The Daily Standard is published in London. Where two sides disagree, we say who 
   if (!pages.length) return;
   var stage = document.getElementById("dsStage"),
       wrap  = document.getElementById("dsWrap"),
+      spine = document.getElementById("dsSpine"),
+      hint  = document.getElementById("dsHint"),
       count = document.getElementById("dsCount"),
       btnScroll = document.getElementById("dsBtnScroll"),
       btnFlip   = document.getElementById("dsBtnFlip"),
+      btnSpread = document.getElementById("dsBtnSpread"),
       btnPrev = document.getElementById("dsPrev"),
       btnNext = document.getElementById("dsNext"),
       zoomPct = document.getElementById("dsZoomPct");
-  var cur = 0, zoom = 1, panX = 0, panY = 0, turning = false, inFlip = false;
+
+  /* Spreads: cover alone on the right, then pairs 2-3, 4-5, ...
+     A leftover final page sits alone on the left. */
+  var spreads = [{left:null, right:0}];
+  for (var i=1; i<pages.length; i+=2)
+    spreads.push({left:i, right:(i+1<pages.length ? i+1 : null)});
+
+  var mode = "scroll";            /* scroll | flip | spread */
+  var cur = 0;                    /* current page (flip) */
+  var si = 0;                     /* current spread index (spread) */
+  var zoom = 1, panX = 0, panY = 0, turning = false;
+  var turnDisplay = null;         /* {left,right} shown under a turning sheet */
   var placeholders = pages.map(function(){ return document.createComment("ds-page"); });
 
+  function spreadOf(page){ return Math.min(spreads.length-1, Math.ceil(page/2)); }
+  function currentPage(){
+    if (mode==="spread"){ var s=spreads[si]; return s.left!==null ? s.left : s.right; }
+    return cur;
+  }
   function fitScale(){
-    return Math.min((window.innerWidth*0.94)/PW, (window.innerHeight*0.84)/PH);
+    var w = (mode==="spread" ? 2*PW : PW);
+    return Math.min((window.innerWidth*0.96)/w, (window.innerHeight*0.84)/PH);
+  }
+  function place(p, slot, s, z){  /* slot 0 = left/single, 1 = right half */
+    p.style.visibility = "visible";
+    p.style.zIndex = z;
+    p.style.transform = "translateX("+(slot*PW*s)+"px) scale("+s+")";
   }
   function layout(){
+    if (mode==="scroll"){
+      pages.forEach(function(p){ p.style.visibility = "visible"; });
+      spine.style.display = "none";
+      btnScroll.classList.add("on"); btnFlip.classList.remove("on"); btnSpread.classList.remove("on");
+      document.body.dataset.dsMode = mode;
+      return;
+    }
     var s = fitScale()*zoom;
-    wrap.style.width  = (PW*s)+"px";
+    wrap.style.width  = ((mode==="spread" ? 2*PW : PW)*s)+"px";
     wrap.style.height = (PH*s)+"px";
     wrap.style.transform = "translate(-50%,-50%) translate("+panX+"px,"+panY+"px)";
-    pages.forEach(function(p,i){
-      if (p.dataset.dsTurning) return;
-      p.style.transform = "scale("+s+")";
-      p.style.zIndex = (i===cur) ? 3 : (i===cur+1 || i===cur-1) ? 2 : 1;
-      p.style.visibility = (i===cur || i===cur+1 || i===cur-1) ? "visible" : "hidden";
-    });
-    count.textContent = "Page "+(cur+1)+" of "+pages.length;
+    wrap.style.perspective = (2600/s)+"px";  /* keep turn distortion true to on-screen size */
+    pages.forEach(function(p){ if (!p.dataset.dsTurning) p.style.visibility = "hidden"; });
+    spine.style.display = (mode==="spread") ? "block" : "none";
+    spine.style.width = Math.max(24, PW*s*0.10)+"px";
+    if (mode==="flip"){
+      [cur-1,cur,cur+1].forEach(function(i){
+        if (i>=0 && i<pages.length && !pages[i].dataset.dsTurning)
+          place(pages[i], 0, s, i===cur ? 3 : 2);
+      });
+      count.textContent = "Page "+(cur+1)+" of "+pages.length;
+      btnPrev.disabled = turning || cur<=0;
+      btnNext.disabled = turning || cur>=pages.length-1;
+      hint.textContent = "Click the right edge of the page, or press →, to turn the page · Esc to go back to scrolling";
+    } else if (mode==="spread"){
+      var d = turnDisplay || spreads[si];
+      if (d.left  !== null && d.left  !== undefined) place(pages[d.left],  0, s, 3);
+      if (d.right !== null && d.right !== undefined) place(pages[d.right], 1, s, 3);
+      var sp = spreads[si];
+      count.textContent = (sp.left!==null && sp.right!==null)
+        ? "Pages "+(sp.left+1)+"–"+(sp.right+1)+" of "+pages.length
+        : "Page "+((sp.left!==null ? sp.left : sp.right)+1)+" of "+pages.length;
+      btnPrev.disabled = turning || si<=0;
+      btnNext.disabled = turning || si>=spreads.length-1;
+      hint.textContent = "Click the right edge, or press →, to turn the sheet · Esc to go back to scrolling";
+    }
     zoomPct.textContent = Math.round(zoom*100)+"%";
-    btnPrev.disabled = turning || cur<=0;
-    btnNext.disabled = turning || cur>=pages.length-1;
+    btnScroll.classList.toggle("on", mode==="scroll");
+    btnFlip.classList.toggle("on", mode==="flip");
+    btnSpread.classList.toggle("on", mode==="spread");
+    document.body.dataset.dsMode = mode;
   }
   function shade(page){
-    var d = page.querySelector(".ds-shade");
+    var d = page.querySelector(":scope > .ds-shade");
     if (!d){ d = document.createElement("div"); d.className="ds-shade"; page.appendChild(d); }
     return d;
   }
-  function animateTurn(page, fromDeg, toDeg, done){
+  function ease(k){ return k<.5 ? 2*k*k : 1-Math.pow(-2*k+2,2)/2; }
+
+  /* ---- single-page flip turn (existing behaviour) ---- */
+  function animateFlipTurn(page, fromDeg, toDeg, done){
     turning = true; page.dataset.dsTurning = "1";
     var s = fitScale()*zoom, sh = shade(page), t0 = null, DUR = 780;
     page.style.visibility = "visible"; page.style.zIndex = 4;
     function frame(t){
       if (!t0) t0 = t;
       var k = Math.min(1,(t-t0)/DUR);
-      var e = k<.5 ? 2*k*k : 1-Math.pow(-2*k+2,2)/2;          /* easeInOutQuad */
-      var deg = fromDeg + (toDeg-fromDeg)*e;
+      var deg = fromDeg + (toDeg-fromDeg)*ease(k);
       page.style.transform = "scale("+s+") rotateY("+deg+"deg)";
       sh.style.opacity = Math.sin(Math.PI*k)*0.95;
       page.style.filter = "brightness("+(1-Math.sin(Math.PI*k)*0.10)+")";
@@ -895,70 +962,136 @@ The Daily Standard is published in London. Where two sides disagree, we say who 
     }
     requestAnimationFrame(frame);
   }
+
+  /* ---- spread sheet turn: one physical sheet over the spine ---- */
+  function makeFace(pageIdx, isBack){
+    var c = pages[pageIdx].cloneNode(true);
+    c.classList.add("ds-face"); if (isBack) c.classList.add("ds-face-back");
+    c.removeAttribute("id");
+    Array.prototype.forEach.call(c.querySelectorAll("[id]"), function(el){ el.removeAttribute("id"); });
+    var old = c.querySelector(":scope > .ds-shade"); if (old) old.remove();
+    c.style.transform = isBack ? "rotateY(180deg)" : "";
+    c.style.visibility = "visible"; c.style.zIndex = ""; c.style.filter = "";
+    delete c.dataset.dsTurning;
+    var sh = document.createElement("div"); sh.className = "ds-shade"; c.appendChild(sh);
+    return c;
+  }
+  function animateSheet(frontIdx, backIdx, fromDeg, toDeg, done){
+    turning = true;
+    var sheet = document.createElement("div"); sheet.className = "ds-sheet";
+    var front = makeFace(frontIdx,false), back = makeFace(backIdx,true);
+    sheet.appendChild(front); sheet.appendChild(back);
+    wrap.appendChild(sheet);
+    var shades = [front.querySelector(".ds-shade"), back.querySelector(".ds-shade")];
+    var s = fitScale()*zoom, t0 = null, DUR = 900;
+    function frame(t){
+      if (!t0) t0 = t;
+      var k = Math.min(1,(t-t0)/DUR);
+      var deg = fromDeg + (toDeg-fromDeg)*ease(k);
+      sheet.style.transform = "translateX("+(PW*s)+"px) scale("+s+") rotateY("+deg+"deg)";
+      var op = Math.sin(Math.PI*k)*0.95;
+      shades[0].style.opacity = op; shades[1].style.opacity = op;
+      sheet.style.filter = "brightness("+(1-Math.sin(Math.PI*k)*0.08)+")";
+      if (k<1) requestAnimationFrame(frame);
+      else{ sheet.remove(); turning = false; turnDisplay = null; done && done(); layout(); }
+    }
+    requestAnimationFrame(frame);
+    return sheet;
+  }
+
   function next(){
-    if (!inFlip || turning || cur>=pages.length-1) return;
-    var leaving = pages[cur];
-    cur++; layout();                       /* next page now underneath */
-    animateTurn(leaving, 0, -180, function(){ leaving.style.visibility="hidden"; });
+    if (turning || mode==="scroll") return;
+    if (mode==="flip"){
+      if (cur>=pages.length-1) return;
+      var leaving = pages[cur];
+      cur++; layout();
+      animateFlipTurn(leaving, 0, -180, function(){ leaving.style.visibility="hidden"; });
+    } else {
+      if (si>=spreads.length-1) return;
+      var from = spreads[si], to = spreads[si+1];
+      turnDisplay = {left:from.left, right:to.right};   /* old left stays, new right revealed */
+      si++; layout();
+      animateSheet(from.right, to.left, 0, -180, null);
+    }
   }
   function prev(){
-    if (!inFlip || turning || cur<=0) return;
-    cur--; layout();
-    animateTurn(pages[cur], -180, 0, null);
+    if (turning || mode==="scroll") return;
+    if (mode==="flip"){
+      if (cur<=0) return;
+      cur--; layout();
+      animateFlipTurn(pages[cur], -180, 0, null);
+    } else {
+      if (si<=0) return;
+      var from = spreads[si], to = spreads[si-1];
+      turnDisplay = {left:to.left, right:from.right};   /* prev left revealed, current right covered */
+      si--; layout();
+      animateSheet(to.right, from.left, -180, 0, null);
+    }
   }
   function setZoom(z){
     zoom = Math.max(1, Math.min(2.75, Math.round(z*4)/4));
     if (zoom===1){ panX = 0; panY = 0; }
     layout();
   }
-  function enter(startPage){
-    if (inFlip) return;
-    if (typeof startPage === "number") cur = Math.max(0, Math.min(pages.length-1, startPage));
+  function enter(newMode, startPage){
+    if (turning) return;
+    if (mode!=="scroll"){           /* switch Flip <-> Spread, keep your place */
+      if (newMode===mode) return;
+      if (newMode==="spread") si = spreadOf(cur);
+      else cur = currentPage();
+      mode = newMode; zoom = 1; panX = 0; panY = 0;
+      layout(); return;
+    }
+    var start;
+    if (typeof startPage === "number") start = Math.max(0, Math.min(pages.length-1, startPage));
     else {  /* start from the page nearest the current scroll position */
       var mid = window.scrollY + window.innerHeight/2, best = 0, bd = 1e18;
       pages.forEach(function(p,i){
         var r = p.getBoundingClientRect(), c = window.scrollY + r.top + r.height/2;
         if (Math.abs(c-mid) < bd){ bd = Math.abs(c-mid); best = i; }
       });
-      cur = best;
+      start = best;
     }
     pages.forEach(function(p,i){
       p.parentNode.insertBefore(placeholders[i], p);
       wrap.appendChild(p);
     });
-    inFlip = true; zoom = 1; panX = 0; panY = 0;
+    mode = newMode; cur = start; si = spreadOf(start);
+    zoom = 1; panX = 0; panY = 0;
     document.body.classList.add("ds-flip");
-    btnFlip.classList.add("on"); btnScroll.classList.remove("on");
     layout();
   }
   function exit(){
-    if (!inFlip) return;
+    if (mode==="scroll") return;
+    var back = currentPage();
     pages.forEach(function(p,i){
       placeholders[i].parentNode.insertBefore(p, placeholders[i]);
       placeholders[i].remove();
       p.style.transform = ""; p.style.zIndex = ""; p.style.visibility = ""; p.style.filter = "";
-      var sh = p.querySelector(".ds-shade"); if (sh) sh.remove();
+      var sh = p.querySelector(":scope > .ds-shade"); if (sh) sh.remove();
     });
-    inFlip = false; turning = false;
+    Array.prototype.forEach.call(wrap.querySelectorAll(".ds-sheet"), function(el){ el.remove(); });
+    mode = "scroll"; turning = false; turnDisplay = null;
     document.body.classList.remove("ds-flip");
-    btnScroll.classList.add("on"); btnFlip.classList.remove("on");
-    pages[cur].scrollIntoView({block:"start"});
+    layout();
+    pages[back].scrollIntoView({block:"start"});
   }
-  btnFlip.addEventListener("click", function(){ enter(); });
+  btnFlip.addEventListener("click", function(){ enter("flip"); });
+  btnSpread.addEventListener("click", function(){ enter("spread"); });
   btnScroll.addEventListener("click", exit);
   btnNext.addEventListener("click", next);
   btnPrev.addEventListener("click", prev);
   document.getElementById("dsZoomIn").addEventListener("click", function(){ setZoom(zoom+0.25); });
   document.getElementById("dsZoomOut").addEventListener("click", function(){ setZoom(zoom-0.25); });
   document.addEventListener("keydown", function(e){
-    if (!inFlip) return;
+    if (mode==="scroll") return;
     if (e.key==="ArrowRight" || e.key===" ") { e.preventDefault(); next(); }
     else if (e.key==="ArrowLeft") { e.preventDefault(); prev(); }
     else if (e.key==="Escape") exit();
     else if (e.key==="+" || e.key==="=") setZoom(zoom+0.25);
     else if (e.key==="-") setZoom(zoom-0.25);
   });
-  window.addEventListener("resize", function(){ if (inFlip) layout(); });
+  window.addEventListener("resize", function(){ if (mode!=="scroll") layout(); });
   window.addEventListener("beforeprint", exit);
 
   /* Click page edges to turn; drag to pan when zoomed. */
@@ -978,26 +1111,44 @@ The Daily Standard is published in London. Where two sides disagree, we say who 
     var wasDrag = drag.moved; drag = null;
     if (wasDrag || e.target.closest("#dsBar")) return;
     var r = wrap.getBoundingClientRect();
-    if (e.clientX > r.left + r.width*0.72) next();
-    else if (e.clientX < r.left + r.width*0.28) prev();
+    if (e.clientX > r.left + r.width*0.78) next();
+    else if (e.clientX < r.left + r.width*0.22) prev();
   });
 
-  /* Deep link / QA hooks: #flip, #flip=5, #flip=5&zoom=1.75, #flip=1&mid=1 */
+  /* Deep links / QA hooks: #flip, #flip=5, #spread, #spread=5,
+     plus &zoom=1.75 and &mid=1 (freeze a turn mid-animation). */
   var h = location.hash || "";
-  var m = h.match(/flip(?:=(\d+))?/);
-  if (m){
-    enter(m[1] ? parseInt(m[1],10)-1 : 0);
+  var ms = h.match(/spread(?:=(\d+))?/), mf = h.match(/flip(?:=(\d+))?/);
+  if (ms || mf){
+    if (ms) enter("spread", ms[1] ? parseInt(ms[1],10)-1 : 0);
+    else enter("flip", mf[1] ? parseInt(mf[1],10)-1 : 0);
     var zm = h.match(/zoom=([\d.]+)/);
     if (zm) setZoom(parseFloat(zm[1]));
-    if (/mid=1/.test(h) && cur < pages.length-1){
-      var leaving = pages[cur]; cur++; layout();
-      leaving.dataset.dsTurning = "1";
-      leaving.style.visibility = "visible"; leaving.style.zIndex = 4;
-      leaving.style.transform = "scale("+fitScale()*zoom+") rotateY(-58deg)";
-      shade(leaving).style.opacity = 0.8;
-      leaving.style.filter = "brightness(0.93)";
+    if (/mid=1/.test(h)){
+      if (mode==="spread" && si < spreads.length-1){
+        var from = spreads[si], to = spreads[si+1];
+        turnDisplay = {left:from.left, right:to.right}; si++; layout();
+        var sheet = document.createElement("div"); sheet.className = "ds-sheet";
+        var fr = makeFace(from.right,false), bk = makeFace(to.left,true);
+        sheet.appendChild(fr); sheet.appendChild(bk); wrap.appendChild(sheet);
+        var ss = fitScale()*zoom;
+        sheet.style.transform = "translateX("+(PW*ss)+"px) scale("+ss+") rotateY(-58deg)";
+        fr.querySelector(".ds-shade").style.opacity = 0.8;
+        bk.querySelector(".ds-shade").style.opacity = 0.8;
+        sheet.style.filter = "brightness(0.94)";
+        turning = true;
+      } else if (mode==="flip" && cur < pages.length-1){
+        var leaving = pages[cur]; cur++; layout();
+        leaving.dataset.dsTurning = "1";
+        leaving.style.visibility = "visible"; leaving.style.zIndex = 4;
+        leaving.style.transform = "scale("+fitScale()*zoom+") rotateY(-58deg)";
+        shade(leaving).style.opacity = 0.8;
+        leaving.style.filter = "brightness(0.93)";
+        turning = true;
+      }
     }
   }
+  layout();
 })();
 </script>
 </body></html>
