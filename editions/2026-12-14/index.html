@@ -102,6 +102,19 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;}
 .weekahead span{font-size:11.5pt;line-height:1.4;}
 .ph-native img{object-fit:cover;}
 .top50 td{padding:.26mm 1.5mm;font-size:9.4pt;} .top50 th{padding:1.7mm 1.5mm;}
+
+/* --- layout fix pass 2026-12-15: picture chips, toolbar clearance, fit-to-Chromebook --- */
+figcaption.picnum{display:inline-flex;align-items:baseline;gap:2mm;background:#ffd200;color:#0b2a5b;
+  font-weight:800;font-size:11pt;line-height:1;padding:1.8mm 3mm;margin:2.2mm 0 1mm;
+  border-left:2.2mm solid #0b2a5b;letter-spacing:.04em;clear:both}
+figcaption.picnum::before{content:"PICTURE";font-size:8.5pt;font-weight:800;letter-spacing:.18em}
+figcaption.picnum::after{content:"\00B7 credits p.9";font-size:8.5pt;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+figure{margin-bottom:4mm}
+@media screen{body{padding-top:58px}}
+@media screen and (max-width:1450px){body:not(.ds-flip) .page{zoom:.94}}
+
+/* p4 weather: stat row in normal flow (was margin-top:-37mm, overlapped in browser) */
+.wxstat .stat{min-height:16.5mm}
 </style></head><body>
 
 <!-- PAGE 1 FRONT -->
@@ -362,7 +375,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;}
 <p class="small" style="margin-top:3mm">Current London conditions and forecast: weather.com, checked for this edition. UK-wide mild/wet outlook: BBC Weather. Full credits, page 9.</p>
 </div>
 <div>
-<svg viewBox="0 0 660 372" width="87%" style="display:block;margin:0 auto" role="img" aria-label="Grouped bar chart of London forecast daily highs and rain chance">
+<svg viewBox="0 0 660 372" width="76%" style="display:block;margin:0 auto" role="img" aria-label="Grouped bar chart of London forecast daily highs and rain chance">
 <text x="70" y="26" font-family="Helvetica" font-size="18" font-weight="700" letter-spacing="2">LONDON, TUE 15 – MON 21 DECEMBER</text>
 <g font-family="Helvetica" font-size="15" text-anchor="middle">
 <line x1="70" y1="60" x2="640" y2="60" stroke="#ddd" stroke-width="1"/><text x="64" y="65" text-anchor="end" fill="#666" font-size="13">16°/100%</text><line x1="70" y1="120" x2="640" y2="120" stroke="#ddd" stroke-width="1"/><text x="64" y="125" text-anchor="end" fill="#666" font-size="13">12° / 75%</text><line x1="70" y1="180" x2="640" y2="180" stroke="#ddd" stroke-width="1"/><text x="64" y="185" text-anchor="end" fill="#666" font-size="13">8° / 50%</text><line x1="70" y1="240" x2="640" y2="240" stroke="#ddd" stroke-width="1"/><text x="64" y="245" text-anchor="end" fill="#666" font-size="13">4° / 25%</text>
@@ -376,7 +389,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;}
 </div>
 </div>
 
-<div class="statrow" style="margin-top:-37mm">
+<div class="statrow" style="margin-top:4mm;clear:both">
 <div class="stat"><div class="v">17°C</div><div class="l">Possible high Mon–Tue</div></div>
 <div class="stat"><div class="v">7h 53m</div><div class="l">London daylight today</div></div>
 <div class="stat"><div class="v">80%</div><div class="l">Rain chance Wednesday</div></div>
